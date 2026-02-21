@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voxtral — AI 會議助理｜即時逐字稿與智慧摘要</title>
+    <meta name="description" content="專為專業人士打造的 AI 會議助理，即時語音轉文字、智慧摘要、多語言翻譯，讓您專注討論不再分心記錄">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --accent-cyan: #00d4ff;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-pink: #ec4899;
+            --text-primary: #ffffff;
+            --text-secondary: #9ca3af;
+            --border-color: #374151;
+        }
+        html { 
+            scroll-padding-top: 60px;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans TC', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        section, .hero {
+            min-height: 100vh;
+            height: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: visible; 
+            padding-top: 80px;
+            padding-bottom: 60px;
+            box-sizing: border-box;
+            position: relative;
+        }
+        section.feature-section {
+            min-height: auto;
+        }
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(139, 92, 246, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(139, 92, 246, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .floating-orbs {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.15;
+            animation: float 25s infinite ease-in-out;
+        }
+        .orb-1 {
+            width: 300px; height: 300px;
+            background: var(--accent-purple);
+            left: 10%; top: 20%;
+            animation-delay: 0s;
+        }
+        .orb-2 {
+            width: 400px; height: 400px;
+            background: var(--accent-cyan);
+            right: 10%; top: 40%;
+            animation-delay: 3s;
+        }
+        .orb-3 {
+            width: 250px; height: 250px;
+            background: var(--accent-pink);
+            left: 50%; bottom: 20%;
+            animation-delay: 6s;
+        }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(100px, -50px) scale(1.1); }
+            66% { transform: translate(-50px, 100px) scale(0.9); }
+        }
+        nav {
+            position: fixed;
+            top: 0; width: 100%;
+            padding: 1rem 2rem;
+            background: rgba(15, 15, 26, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
+        }
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .nav-links { display: flex; gap: 2rem; list-style: none; }
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.3s;
+        }
+        .nav-links a:hover { color: var(--accent-cyan); }
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8rem 2rem 4rem;
+            position: relative;
+            z-index: 1;
+        }
+        .hero-content { max-width: 1000px; }
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            line-height: 1.2;
+        }
+        .hero h1 .highlight {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero .subtitle {
+            font-size: 1.35rem;
+            color: var(--text-secondary);
+            margin-bottom: 2.5rem;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.8;
+        }
+        .cta-buttons {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 2rem;
+        }
+        .btn {
+            padding: 1rem 2.5rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            border: 2px solid transparent;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            color: #fff;
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4);
+        }
+        .btn-secondary {
+            background: transparent;
+            border-color: var(--accent-purple);
+            color: var(--accent-purple);
+        }
+        .btn-secondary:hover {
+            background: rgba(139, 92, 246, 0.1);
+            transform: translateY(-3px);
+        }
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 4rem;
+            margin-top: 4rem;
+            flex-wrap: wrap;
+        }
+        .stat { text-align: center; }
+        .stat-value {
+            font-size: 2.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .stat-label {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+        section {
+            padding: 3rem 2rem;
+            position: relative;
+            z-index: 1;
+        }
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+            flex-shrink: 0;
+        }
+        .section-title h2 {
+            font-size: 2.8rem;
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+        .section-title .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .pain-points { 
+            background: var(--bg-secondary); 
+            padding: 5rem 2rem;
+        }
+        .pain-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .pain-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2.5rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .pain-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
+            transform: scaleX(0);
+            transition: transform 0.3s;
+        }
+        .pain-card:hover::before {
+            transform: scaleX(1);
+        }
+        .pain-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--accent-purple);
+            box-shadow: 0 20px 40px rgba(139, 92, 246, 0.2);
+        }
+        .pain-icon { 
+            font-size: 2.8rem; 
+            margin-bottom: 1.2rem;
+        }
+        .pain-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: #f87171;
+            line-height: 1.3;
+        }
+        .pain-card p { 
+            color: var(--text-secondary); 
+            font-size: 1.1rem; 
+            line-height: 1.7;
+        }
+        .feature-section {
+            padding: 5rem 2rem;
+            min-height: auto;
+        }
+        .features { 
+            max-width: 1200px; 
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6rem;
+        }
+        .feature-block {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 4rem;
+            align-items: center;
+            width: 100%;
+        }
+        .feature-block.reverse {
+            direction: rtl;
+        }
+        .feature-block.reverse > * {
+            direction: ltr;
+        }
+        .feature-content h3 {
+            font-size: 2.2rem;
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.4rem 0.8rem;
+            background: var(--accent-green);
+            color: #000;
+            border-radius: 6px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .badge-ai {
+            background: var(--accent-purple);
+            color: #fff;
+        }
+        .badge-realtime {
+            background: var(--accent-cyan);
+            color: #000;
+        }
+        .feature-content p {
+            color: var(--text-secondary);
+            margin-bottom: 1.8rem;
+            font-size: 1.25rem;
+            line-height: 1.7;
+        }
+        .feature-list { 
+            list-style: none;
+            margin-top: 1.5rem;
+        }
+        .feature-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+            font-size: 1.15rem;
+            line-height: 1.6;
+        }
+        .feature-list li::before {
+            content: "✓";
+            color: var(--accent-green);
+            font-weight: bold;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+        .feature-media {
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            background: #000;
+        }
+        .feature-media:hover {
+            transform: scale(1.02);
+            box-shadow: 0 30px 70px rgba(139, 92, 246, 0.4);
+        }
+        .feature-media::after {
+            content: "點擊全螢幕預覽";
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(139, 92, 246, 0.95);
+            color: #fff;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .feature-media:hover::after { 
+            opacity: 1; 
+        }
+        .feature-media img { 
+            width: 100%; 
+            height: auto; 
+            display: block;
+        }
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .lightbox.active { display: flex; }
+        .lightbox-content {
+            max-width: 95vw;
+            max-height: 90vh;
+            position: relative;
+        }
+        .lightbox-content img {
+            max-width: 100%;
+            max-height: 85vh;
+            border-radius: 12px;
+            box-shadow: 0 0 60px rgba(139, 92, 246, 0.4);
+        }
+        .lightbox-close {
+            position: absolute;
+            top: -50px;
+            right: 0;
+            background: var(--accent-purple);
+            color: #fff;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .lightbox-close:hover { 
+            transform: scale(1.1); 
+        }
+        .lightbox-caption {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        .lightbox-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .lightbox-nav:hover { 
+            background: var(--accent-purple); 
+        }
+        .lightbox-prev { left: -70px; }
+        .lightbox-next { right: -70px; }
+        .story-section {
+            background: linear-gradient(180deg, var(--bg-primary), var(--bg-secondary));
+            padding: 6rem 2rem;
+        }
+        .story {
+            text-align: center;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .story-text {
+            font-size: 2.2rem;
+            line-height: 1.9;
+            color: var(--text-secondary);
+        }
+        .story-text em {
+            color: var(--accent-cyan);
+            font-style: normal;
+            font-weight: 600;
+        }
+        .page-indicators {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .page-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .page-dot:hover { 
+            background: rgba(255, 255, 255, 0.6); 
+        }
+        .page-dot.active { 
+            background: var(--accent-purple);
+            box-shadow: 0 0 10px var(--accent-purple);
+        }
+        footer {
+            text-align: center;
+            padding: 3rem 2rem;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            position: relative;
+            z-index: 1;
+        }
+        /* Demo Section */
+        .demo-section {
+            padding: 5rem 2rem;
+            background: var(--bg-secondary);
+            text-align: center;
+        }
+        .demo-video-wrapper {
+            max-width: 1100px;
+            margin: 0 auto;
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            background: #000;
+            cursor: pointer;
+        }
+        .demo-video-wrapper:hover {
+            box-shadow: 0 40px 100px rgba(139, 92, 246, 0.4);
+            border-color: rgba(139, 92, 246, 0.6);
+        }
+        .demo-video-wrapper video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .demo-play-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.35);
+            transition: opacity 0.3s;
+        }
+        .demo-play-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .demo-play-btn {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            box-shadow: 0 0 40px rgba(139, 92, 246, 0.6);
+            transition: transform 0.3s;
+        }
+        .demo-video-wrapper:hover .demo-play-btn {
+            transform: scale(1.12);
+        }
+        .demo-caption {
+            margin-top: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        .fade-in {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.7s ease, transform 0.7s ease;
+        }
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        @media (max-width: 768px) {
+            section, .hero { 
+                min-height: auto;
+                padding-top: 70px;
+                padding-bottom: 40px;
+            }
+            .nav-links { display: none; }
+            .hero h1 { font-size: 2rem; }
+            .hero .subtitle { font-size: 1.1rem; }
+            .hero-stats { gap: 2rem; }
+            .stat-value { font-size: 2rem; }
+            .pain-grid {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+            .feature-block {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .feature-block.reverse { direction: ltr; }
+            .section-title h2 { font-size: 2rem; }
+            .feature-content h3 { font-size: 1.6rem; }
+            .story-text { font-size: 1.5rem; }
+            .lightbox-nav { display: none; }
+            .page-indicators { display: none; }
+            .cta-buttons {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            .btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="floating-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <nav>
+        <div class="logo">Voxtral</div>
+        <ul class="nav-links">
+            <li><a href="#pain">痛點</a></li>
+            <li><a href="#features">功能</a></li>
+            <li><a href="#demo">展示</a></li>
+        </ul>
+    </nav>
+
+    <div class="page-indicators" id="pageIndicators"></div>
+
+    <section class="hero">
+        <div class="hero-content fade-in">
+            <h1>
+                開會不該<br>
+                <span class="highlight">邊聽邊記筆記</span>
+            </h1>
+            <p class="subtitle">
+                即時語音轉文字 × AI 智慧摘要 × 多語言翻譯<br>
+                讓您專注討論，重點自動整理
+            </p>
+            <div class="cta-buttons">
+                <a href="voxtral-realtime_official.html" class="btn btn-primary">立即體驗</a>
+                <a href="#features" class="btn btn-secondary">了解更多</a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat">
+                    <div class="stat-value">95%</div>
+                    <div class="stat-label">辨識準確率</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">即時</div>
+                    <div class="stat-label">0 延遲逐字稿</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">10+</div>
+                    <div class="stat-label">支援語言</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="pain-points" id="pain">
+        <div class="section-title fade-in">
+            <h2>會議記錄的痛苦，您一定懂</h2>
+            <p class="subtitle">傳統的會議記錄方式讓專業人士疲於奔命</p>
+        </div>
+        <div class="pain-grid">
+            <div class="pain-card fade-in">
+                <div class="pain-icon">😰</div>
+                <h3>邊聽邊記超分心</h3>
+                <p>一心多用，既聽不好又記不完整，會議品質大打折扣</p>
+            </div>
+            <div class="pain-card fade-in">
+                <div class="pain-icon">⏱️</div>
+                <h3>會後整理超耗時</h3>
+                <p>花 1 小時開會，再花 2 小時整理會議記錄和待辦事項</p>
+            </div>
+            <div class="pain-card fade-in">
+                <div class="pain-icon">🔍</div>
+                <h3>重點回顧超麻煩</h3>
+                <p>想找某個討論內容？只能從頭翻筆記，浪費大量時間</p>
+            </div>
+            <div class="pain-card fade-in">
+                <div class="pain-icon">🌏</div>
+                <h3>跨語言溝通超吃力</h3>
+                <p>國際會議要跟上節奏已經很難，更別說還要記錄內容</p>
+            </div>
+            <div class="pain-card fade-in">
+                <div class="pain-icon">📊</div>
+                <h3>行動項目容易漏</h3>
+                <p>誰負責什麼？截止日期是？會議結束後常常一片混亂</p>
+            </div>
+            <div class="pain-card fade-in">
+                <div class="pain-icon">🤝</div>
+                <h3>團隊同步超困難</h3>
+                <p>缺席的同事只能看簡略筆記，無法完整了解討論脈絡</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="features" class="feature-section">
+        <div class="section-title fade-in">
+            <h2>AI 全程協助，讓您專注討論</h2>
+            <p class="subtitle">從逐字記錄到智慧摘要，一次到位</p>
+        </div>
+        <div class="features">
+
+            <!-- Block 1: 即時逐字稿 + AI 即時重點 -->
+            <div class="feature-block fade-in">
+                <div class="feature-content">
+                    <h3>
+                        即時逐字稿
+                        <span class="badge badge-realtime">即時</span>
+                    </h3>
+                    <p>語音轉文字零延遲，說話同時文字就出現，左側完整保留每一句話，右側 AI 同步萃取關鍵重點。</p>
+                    <ul class="feature-list">
+                        <li><strong>即時顯示</strong> — 說話當下文字就出現，無需等待</li>
+                        <li><strong>說話者辨識</strong> — 自動區分不同發言人，對話脈絡清晰</li>
+                        <li><strong>專業術語優化</strong> — AI 自動修正專有名詞與技術用語</li>
+                    </ul>
+                    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                        <h4 style="font-size: 1.3rem; margin-bottom: 0.8rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.75rem;">
+                            AI 即時重點
+                            <span class="badge badge-ai">AI 驅動</span>
+                        </h4>
+                        <ul class="feature-list" style="margin-top: 0.5rem;">
+                            <li><strong>關鍵字自動標註</strong> — 重要術語、人名、數字即時高亮</li>
+                            <li><strong>討論重點即時摘要</strong> — AI 持續分析對話，提煉核心訊息</li>
+                            <li><strong>時間戳記定位</strong> — 點擊重點直接跳到對應時間點</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="feature-media" data-index="0">
+                    <img src="./1.會議逐字稿與即時重點.webp" alt="即時逐字稿與 AI 即時重點介面">
+                </div>
+            </div>
+
+            <!-- Block 2: 智慧會議記錄 + 待辦追蹤 -->
+            <div class="feature-block reverse fade-in">
+                <div class="feature-content">
+                    <h3>
+                        智慧會議記錄
+                        <span class="badge">結構化摘要</span>
+                    </h3>
+                    <p>會議結束後一鍵生成完整會議記錄，涵蓋討論摘要、帶討論事項與待辦清單，分工責任一目瞭然。</p>
+                    <ul class="feature-list">
+                        <li><strong>會議概要</strong> — 自動生成主題與核心討論脈絡</li>
+                        <li><strong>帶討論事項</strong> — 未解決問題自動歸納，下次會議不遺漏</li>
+                        <li><strong>技術術語解釋</strong> — 專業名詞附帶定義與上下文</li>
+                    </ul>
+                    <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                        <h4 style="font-size: 1.3rem; margin-bottom: 0.8rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.75rem;">
+                            行動項目追蹤
+                            <span class="badge" style="background: var(--accent-orange); color: #000;">待辦</span>
+                        </h4>
+                        <ul class="feature-list" style="margin-top: 0.5rem;">
+                            <li><strong>自動提取待辦事項</strong> — AI 識別會議中承諾的任務</li>
+                            <li><strong>負責人 & 截止日期</strong> — 清楚標示誰負責、何時完成</li>
+                            <li><strong>優先級分類</strong> — 高/中/低優先度自動標記</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="feature-media" data-index="1">
+                    <img src="./2.會議記錄與帶討論事項.webp" alt="智慧會議記錄與待辦事項介面">
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <div class="lightbox" id="lightbox">
+        <div class="lightbox-content">
+            <button class="lightbox-close" onclick="closeLightbox()">×</button>
+            <button class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)">‹</button>
+            <button class="lightbox-nav lightbox-next" onclick="navLightbox(1)">›</button>
+            <div id="lightbox-media"></div>
+            <div class="lightbox-caption" id="lightbox-caption"></div>
+        </div>
+    </div>
+
+    <section id="demo" class="demo-section feature-section">
+        <div class="section-title fade-in">
+            <h2>看看實際效果</h2>
+            <p class="subtitle">從開口說話到智慧摘要，全程 AI 自動完成</p>
+        </div>
+        <div class="demo-video-wrapper fade-in" id="demoWrapper">
+            <video id="demoVideo" preload="metadata" playsinline loop>
+                <source src="./voxtral.mov" type="video/mp4">
+                <source src="./voxtral.mov" type="video/quicktime">
+                您的瀏覽器不支援影片播放
+            </video>
+            <div class="demo-play-overlay" id="demoOverlay">
+                <div class="demo-play-btn">▶</div>
+            </div>
+        </div>
+        <p class="demo-caption">完整展示：即時逐字稿 → AI 重點擷取 → 一鍵生成會議記錄</p>
+    </section>
+
+    <section class="story-section">
+        <div class="story fade-in">
+            <p class="story-text">
+                「以前開會要拼命記筆記，常常漏掉重要資訊。<br>
+                現在用 Voxtral，<em>我可以完全專注在討論上</em>，<br>
+                會後還能快速找到任何提過的內容。」
+            </p>
+            <p style="margin-top: 2rem; color: var(--text-secondary); font-size: 1.1rem;">
+                — 產品經理 Sarah Chen
+            </p>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 Voxtral. Powered by AI. Made for humans.</p>
+        <p style="margin-top: 0.5rem; font-size: 0.85rem;">讓會議更有效率，讓溝通更順暢</p>
+    </footer>
+
+    <script>
+        // Media items for lightbox
+        const mediaItems = [
+            { src: './1.會議逐字稿與即時重點.webp', caption: '即時逐字稿與 AI 重點提取' },
+            { src: './2.會議記錄與帶討論事項.webp', caption: '智慧會議記錄與待辦事項' }
+        ];
+        let currentMediaIndex = 0;
+
+        // Initialize media click handlers
+        document.querySelectorAll('.feature-media').forEach((el) => {
+            el.addEventListener('click', () => {
+                const index = parseInt(el.dataset.index);
+                openLightbox(index);
+            });
+        });
+
+        // Page indicators
+        const sections = document.querySelectorAll('section, .hero');
+        const pageIndicators = document.getElementById('pageIndicators');
+        sections.forEach((section, index) => {
+            const dot = document.createElement('div');
+            dot.className = 'page-dot';
+            dot.addEventListener('click', () => {
+                section.scrollIntoView({ behavior: 'smooth' });
+            });
+            pageIndicators.appendChild(dot);
+        });
+
+        // Update active page indicator
+        const sectionObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const index = Array.from(sections).indexOf(entry.target);
+                    document.querySelectorAll('.page-dot').forEach((dot, i) => {
+                        dot.classList.toggle('active', i === index);
+                    });
+                }
+            });
+        }, { threshold: 0.5 });
+
+        sections.forEach(section => sectionObserver.observe(section));
+
+        // Fade-in animations
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+        // Smooth scroll for nav links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+
+        // Lightbox functions
+        function openLightbox(index) {
+            currentMediaIndex = index;
+            const item = mediaItems[index];
+            const lightbox = document.getElementById('lightbox');
+            const mediaContainer = document.getElementById('lightbox-media');
+            const caption = document.getElementById('lightbox-caption');
+            
+            mediaContainer.innerHTML = `<img src="${item.src}" alt="">`;
+            caption.textContent = item.caption;
+            lightbox.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            const lightbox = document.getElementById('lightbox');
+            lightbox.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function navLightbox(direction) {
+            currentMediaIndex = (currentMediaIndex + direction + mediaItems.length) % mediaItems.length;
+            openLightbox(currentMediaIndex);
+        }
+
+        // Close lightbox on background click
+        document.getElementById('lightbox').addEventListener('click', (e) => {
+            if (e.target.id === 'lightbox') closeLightbox();
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            const lightbox = document.getElementById('lightbox');
+            if (!lightbox.classList.contains('active')) return;
+            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'ArrowLeft') navLightbox(-1);
+            if (e.key === 'ArrowRight') navLightbox(1);
+        });
+
+        // Demo video play/pause toggle
+        const demoVideo = document.getElementById('demoVideo');
+        const demoOverlay = document.getElementById('demoOverlay');
+        const demoWrapper = document.getElementById('demoWrapper');
+
+        demoWrapper.addEventListener('click', () => {
+            if (demoVideo.paused) {
+                demoVideo.play();
+                demoOverlay.classList.add('hidden');
+            } else {
+                demoVideo.pause();
+                demoOverlay.classList.remove('hidden');
+            }
+        });
+
+        demoVideo.addEventListener('ended', () => {
+            demoOverlay.classList.remove('hidden');
+        });
+
+        // Parallax effect for orbs
+        document.addEventListener('mousemove', (e) => {
+            const orbs = document.querySelectorAll('.orb');
+            const x = e.clientX / window.innerWidth;
+            const y = e.clientY / window.innerHeight;
+            
+            orbs.forEach((orb, i) => {
+                const speed = (i + 1) * 15;
+                orb.style.transform = `translate(${x * speed}px, ${y * speed}px)`;
+            });
+        });
+    </script>
+</body>
+</html>
